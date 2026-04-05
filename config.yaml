@@ -1,0 +1,87 @@
+# ===================================================================
+# REINFORCE (with optional Baseline) on LunarLanderContinuous-v3
+# ===================================================================
+
+# --- Environment Settings ---
+environment:
+  name: "LunarLanderContinuous-v3"
+
+# --- Reproducibility ---
+seed: 42
+
+# --- Training Loop Settings ---
+training:
+  # Total number of episodes to train for.
+  # LunarLander requires many episodes because it has a sparse-ish reward
+  # structure and must learn to coordinate two continuous thrust outputs.
+  num_episodes: 6000
+
+  # Average reward (over plot_window episodes) that triggers early stopping.
+  # LunarLanderContinuous-v3 is considered "solved" at an average of 200.
+  target_reward: 200
+
+  # How often (in episodes) to print progress to the console.
+  print_every: 50
+
+  # How often (in episodes) to save a checkpoint of the model and history.
+  # Set to 0 to disable periodic checkpointing (only saves at the end).
+  checkpoint_every: 200
+
+  # Window size for computing the moving average of rewards in logs and plots.
+  # Also used for early stopping checks. Higher values = smoother curves.
+  plot_window: 50
+
+  # Number of episodes to run during deployment visualization.
+  deploy_trials: 5
+
+  # Execution mode:
+  #   "new"    - Train from scratch
+  #   "resume" - Load saved model and history, then continue training
+  #   "deploy" - Load saved model and visualize the agent playing
+  mode: "deploy"
+
+# --- Agent Hyperparameters ---
+agent:
+  # Learning rate for the policy network (actor).
+  lr_policy: 0.0003
+
+  # Learning rate for the value network (baseline/critic).
+  lr_value: 0.001
+
+  # Discount factor for future rewards.
+  # 0.995 keeps terminal rewards (e.g. landing bonus) more visible over long episodes.
+  # With gamma=0.99 and T=500: 0.99^500 ≈ 0.007 (terminal reward nearly invisible).
+  # With gamma=0.995 and T=500: 0.995^500 ≈ 0.082 (~12x more signal).
+  gamma: 0.995
+
+  # Whether to use a learned state-value baseline V(s) for variance reduction.
+  # false = vanilla REINFORCE (very high variance)
+  # true  = REINFORCE with baseline (strongly recommended)
+  use_baseline: true
+
+  # Maximum gradient norm for gradient clipping.
+  grad_clip_norm: 1.0
+
+  # Hidden layer size for both policy and value networks.
+  hidden_size: 128
+
+  # Clamping bounds for the policy's standard deviation output.
+  # Prevents sigma from collapsing to zero (too little exploration)
+  # or exploding to large values (too much noise).
+  # Small epsilon for numerical stability. Used in two places:
+  #   - Jacobian correction: log(1 - tanh²(x) + eps) to avoid log(0) near ±1
+  #   - Advantage normalization: A_t / (std + eps) to avoid division by zero
+  eps: 0.000001
+
+  sigma_eps: 0.00001   # numerical stability floor added before clamping
+  sigma_min: 0.05
+  sigma_max: 5.0
+
+# --- File Paths ---
+paths:
+  results_dir: "reinforce_results"
+  folder_vanilla: "REINFORCE_Vanilla"
+  folder_baseline: "REINFORCE_Baseline"
+  model_filename: "reinforce_lunarlander.pth"
+  history_filename: "training_history.npz"
+  plot_filename: "training_plots.png"
